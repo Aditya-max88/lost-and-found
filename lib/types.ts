@@ -8,7 +8,7 @@ export type Facts = {
 };
 
 export type ItemKind = "lost" | "found";
-export type ItemStatus = "open" | "matched" | "returned";
+export type ItemStatus = "open" | "matched" | "returned" | "rejected";
 
 export type Item = {
   id: string;

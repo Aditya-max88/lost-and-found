@@ -5,9 +5,11 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /** Diagnoses the AI connection: one tiny structured call per configured model. Never returns the key. */
-export async function GET() {
+export async function GET(req: Request) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return Response.json({ ai: false, reason: "GEMINI_API_KEY is not set" });
+  const secret = process.env.HEALTH_SECRET;
+  const detailed = !!secret && new URL(req.url).searchParams.get("secret") === secret;
+  if (!key) return Response.json({ ai: false });
   const ai = new GoogleGenAI({ apiKey: key });
   const scrub = (s: string) => s.split(key).join("***").slice(0, 300);
   const results = await Promise.all(
@@ -29,5 +31,6 @@ export async function GET() {
       }
     }),
   );
-  return Response.json({ ai: results.some((r) => r.ok), models: results });
+  const ok = results.some((r) => r.ok);
+  return Response.json(detailed ? { ai: ok, models: results } : { ai: ok });
 }

@@ -24,7 +24,7 @@ export default function ControlRoom() {
       <h1><span className="live-dot" /> Agent Control Room</h1>
       <p className="sub">Every step the agents take, live, as reports come in from across campus. Personal details are never shown here.</p>
 
-      <div className="agents">
+      <div className="agents agents-strip">
         {AGENTS.map((a) => (
           <div key={a.name} className={`card agent${active.has(a.name) ? " active" : ""}`} style={{ ["--a" as string]: a.colour }}>
             <b>{a.icon} {a.name}</b>
@@ -45,7 +45,7 @@ export default function ControlRoom() {
               </div>
               <div>
                 <div className="what">
-                  {e.action} {e.fallback && <span className="pill warn" title="AI was unavailable, so rule-based backup logic was used">rule-based</span>}
+                  {e.action}
                 </div>
                 <div className="detail">{e.detail}</div>
               </div>

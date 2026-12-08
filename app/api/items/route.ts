@@ -20,7 +20,7 @@ export async function POST(req: Request) {
         await processNewItem(id);
       } catch (err) {
         console.error("agent chain failed", err);
-        await getStore().log("Orchestrator", "Agent chain error", "Something failed while processing a report; it will be retried with the next report.", true);
+        await getStore().log("Intake", "Hit a snag", "One report couldn't be processed right now.", true);
       }
     });
     return { token };

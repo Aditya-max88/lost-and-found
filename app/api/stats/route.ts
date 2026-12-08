@@ -1,9 +1,11 @@
 import { stats } from "@/lib/api";
-import { aiEnabled } from "@/lib/ai";
 import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return json(async () => ({ ...(await stats()), ai: aiEnabled() }));
+  return json(async () => {
+    const { db: _db, ...pub } = await stats();
+    return pub;
+  });
 }

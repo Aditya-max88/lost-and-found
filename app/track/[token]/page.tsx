@@ -145,7 +145,10 @@ function Track() {
     const res = await fetch(`/api/track/${token}`);
     const body = await res.json().catch(() => ({}));
     if (!res.ok) setError(body.error || "Could not load");
-    else setData(body);
+    else {
+      setError("");
+      setData(body);
+    }
   }, [token]);
 
   useEffect(() => {
@@ -154,7 +157,7 @@ function Track() {
     return () => clearInterval(t);
   }, [load]);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error && !data) return <div className="error">{error}</div>;
   if (!data) return <p className="muted">Loading your report…</p>;
   const { item, role, notes, matches } = data;
 
@@ -173,7 +176,10 @@ function Track() {
         <img className="photo" alt="Your photo" src={`/api/photo?item=${item.id}&token=${encodeURIComponent(token)}`} />
       )}
 
-      {matches.length === 0 && (
+      {item.status === "rejected" && (
+        <div className="error">This report wasn&apos;t listed because it doesn&apos;t look like a personal belonging.</div>
+      )}
+      {matches.length === 0 && item.status !== "rejected" && (
         <div className="notice">
           <span className="live-dot" /> {item.factsPublic ? "No match yet. The agents re-check automatically whenever a new report arrives." : "The agents are analysing your report…"}
         </div>

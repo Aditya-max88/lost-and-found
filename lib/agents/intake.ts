@@ -27,7 +27,7 @@ const KEYWORDS: Record<string, string[]> = {
 
 const COLOURS = ["black", "white", "brown", "blue", "red", "green", "grey", "gray", "silver", "gold", "pink", "purple", "yellow", "orange", "beige"];
 
-export type IntakeResult = { publicFacts: Facts; secretFacts: string[]; fallback: boolean };
+export type IntakeResult = { publicFacts: Facts; secretFacts: string[]; fallback: boolean; isBelonging: boolean };
 
 function ruleFacts(text: string): Facts {
   const t = ` ${text.toLowerCase()} `;
@@ -40,6 +40,10 @@ function ruleFacts(text: string): Facts {
 const factsSchema = {
   type: "object",
   properties: {
+    isBelonging: {
+      type: "boolean",
+      description: "true only if this report is about a physical personal belonging. false for people, animals, jokes, nonsense or abstract things.",
+    },
     category: { type: "string", enum: CATEGORIES },
     brand: { type: "string", description: "Brand or model if identifiable, else empty" },
     colour: { type: "string", description: "Main colour, one lowercase word" },
@@ -52,7 +56,7 @@ const factsSchema = {
       description: "Specific details only the true owner would know (stickers, scratches, cracks, wallpaper, contents, names, case design). Empty for lost items.",
     },
   },
-  required: ["category", "brand", "colour", "visibleText", "marks", "summary", "secretFacts"],
+  required: ["isBelonging", "category", "brand", "colour", "visibleText", "marks", "summary", "secretFacts"],
 };
 
 const SYSTEM = `You are the Intake Agent of a campus Lost & Found platform.
@@ -63,18 +67,19 @@ Public fields must not give away the secret details. Be factual; never invent de
 
 export async function intake(item: Item, photo?: ImagePart): Promise<IntakeResult> {
   const text = `${item.title}. ${item.description}`;
-  const ai = await aiJson<Facts & { secretFacts: string[] }>({
+  const ai = await aiJson<Facts & { secretFacts: string[]; isBelonging: boolean }>({
     system: SYSTEM,
     prompt: `Report type: ${item.kind.toUpperCase()}\nTitle: ${item.title}\nDescription: ${item.description}\nLocation: ${item.location}\n${photo ? "A photo of the item follows." : "No photo was provided; use only the text."}`,
     schema: factsSchema,
     images: photo ? [photo] : [],
   });
-  if (!ai) return { publicFacts: ruleFacts(text), secretFacts: [], fallback: true };
+  if (!ai) return { publicFacts: ruleFacts(text), secretFacts: [], fallback: true, isBelonging: true };
 
-  const { secretFacts, ...facts } = ai;
+  const { secretFacts, isBelonging, ...facts } = ai;
   return {
     publicFacts: { ...facts, colour: (facts.colour || "").toLowerCase(), marks: facts.marks ?? [] },
     secretFacts: item.kind === "found" ? (secretFacts ?? []).slice(0, 8) : [],
     fallback: false,
+    isBelonging: isBelonging !== false,
   };
 }

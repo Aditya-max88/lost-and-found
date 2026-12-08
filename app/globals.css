@@ -192,3 +192,22 @@ textarea { min-height: 96px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== compact mobile layout ===== */
+.stats { grid-template-columns: repeat(3, 1fr) !important; }
+@media (max-width: 640px) {
+  .header-in { padding: 10px 14px; gap: 6px; }
+  .nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; padding: 6px 10px; font-size: 13px; background: var(--glass); box-shadow: 0 0 0 1px var(--line); }
+  .stats { gap: 8px; }
+  .stats .card { padding: 14px 6px; }
+  .stat b { font-size: 28px; }
+  .stat span { font-size: 11px; }
+  .agents-strip { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .agents-strip .card { padding: 10px 4px; text-align: center; }
+  .agents-strip b { font-size: 12px; }
+  .agents-strip p { font-size: 10px; }
+  .hero { padding-top: 12px; }
+  .hero h1 { font-size: 40px !important; }
+}

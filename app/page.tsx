@@ -5,7 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 import { AGENTS } from "./agents-info";
 import { myReports, type SavedReport } from "./my-reports";
 
-type Stats = { openLost: number; openFound: number; returned: number; ai: boolean; db: boolean };
+type Stats = { openLost: number; openFound: number; returned: number };
 
 export default function Home() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -49,10 +49,10 @@ export default function Home() {
         </div>
       )}
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
-        <div className="card stat"><b>{stats?.openLost ?? "–"}</b><span>items being searched for</span></div>
-        <div className="card stat"><b>{stats?.openFound ?? "–"}</b><span>found items waiting for owners</span></div>
-        <div className="card stat"><b>{stats?.returned ?? "–"}</b><span>items reunited with owners</span></div>
+      <div className="grid stats">
+        <div className="card stat"><b>{stats?.openLost ?? "–"}</b><span>being searched for</span></div>
+        <div className="card stat"><b>{stats?.openFound ?? "–"}</b><span>waiting for owners</span></div>
+        <div className="card stat"><b>{stats?.returned ?? "–"}</b><span>reunited</span></div>
       </div>
 
       <h2>How the agents work together</h2>
@@ -71,12 +71,6 @@ export default function Home() {
       <p style={{ textAlign: "center" }}>
         <Link className="btn ghost" href="/control-room"><span className="live-dot" /> Watch them work live in the Control Room</Link>
       </p>
-      {stats && !stats.db && (
-        <p className="hint">⚠️ The database isn&apos;t connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY), so reports are only kept temporarily.</p>
-      )}
-      {stats && !stats.ai && (
-        <p className="hint">⚠️ The AI key isn&apos;t configured, so the agents are using their rule-based backup logic.</p>
-      )}
     </div>
   );
 }

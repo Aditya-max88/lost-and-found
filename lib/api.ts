@@ -7,24 +7,35 @@ import type { Item, ItemKind, Match, MatchStatus, Note } from "./types";
 
 const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
 
+const LABELS: Record<string, string> = {
+  title: "what the item is", description: "the description", location: "the place", reporterName: "your name",
+  contact: "your phone or email", lostFrom: "when you lost it", lostTo: "the end time", foundAt: "when you found it",
+  keptAt: "where it is now",
+};
+const label = (k: string) => LABELS[k] ?? k;
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const str = (f: FormData, k: string, max: number, required = true): string => {
   const v = String(f.get(k) ?? "").trim();
-  if (required && !v) throw new FlowError(`Please fill in "${k}"`, 400);
-  if (v.length > max) throw new FlowError(`"${k}" is too long (max ${max} characters)`, 400);
+  if (required && !v) throw new FlowError(`Please fill in ${label(k)}.`, 400);
+  if (v.length > max) throw new FlowError(`${cap(label(k))} is too long (max ${max} characters).`, 400);
   return v;
 };
+export const MAX_AGE_DAYS = 60;
 const isoOrThrow = (v: string, k: string) => {
   const t = Date.parse(v);
-  if (Number.isNaN(t)) throw new FlowError(`"${k}" is not a valid date/time`, 400);
+  if (Number.isNaN(t)) throw new FlowError(`Please enter a valid date and time for ${label(k)}.`, 400);
+  if (t > Date.now() + 3600e3) throw new FlowError(`${cap(label(k))} can't be in the future.`, 400);
+  if (t < Date.now() - MAX_AGE_DAYS * 86400e3)
+    throw new FlowError(`Please check the date for ${label(k)}: reports must be from the last ${MAX_AGE_DAYS} days.`, 400);
   return new Date(t).toISOString();
 };
 
 /** Validate a report form, save the item (and photo). Matching runs separately via processNewItem. */
 export async function createReport(f: FormData): Promise<{ id: string; token: string }> {
   const kind = String(f.get("kind")) as ItemKind;
-  if (kind !== "lost" && kind !== "found") throw new FlowError("Choose lost or found", 400);
+  if (kind !== "lost" && kind !== "found") throw new FlowError("Please choose lost or found.", 400);
   const location = str(f, "location", 40);
-  if (!(LOCATIONS as readonly string[]).includes(location)) throw new FlowError("Pick a campus location from the list", 400);
+  if (!(LOCATIONS as readonly string[]).includes(location)) throw new FlowError("Please pick a campus place from the list.", 400);
 
   const base = {
     kind,
@@ -76,13 +87,13 @@ export type BoardEntry = {
 
 /** Public list. Found items show only category/colour/area; nothing private ever leaves here. */
 export async function publicBoard(): Promise<BoardEntry[]> {
-  const items = (await getStore().listItems()).filter((i) => i.status !== "returned").slice(0, 100);
+  const items = (await getStore().listItems()).filter((i) => i.status === "open" || i.status === "matched").slice(0, 100);
   return items.map((i) => {
     const category = i.factsPublic?.category ?? "being analysed…";
     return {
       id: i.id,
       kind: i.kind,
-      title: i.kind === "lost" ? i.title : `Found ${category}`,
+      title: i.kind === "lost" ? i.title : i.factsPublic && category !== "other" ? `Found ${category}` : "Found item",
       category,
       colour: i.factsPublic?.colour ?? "",
       location: i.location,
@@ -172,8 +183,8 @@ export async function photoFor(itemId: string, token: string): Promise<{ bytes: 
 export async function stats() {
   const items = await getStore().listItems();
   return {
-    openLost: items.filter((i) => i.kind === "lost" && i.status !== "returned").length,
-    openFound: items.filter((i) => i.kind === "found" && i.status !== "returned").length,
+    openLost: items.filter((i) => i.kind === "lost" && i.status === "open").length,
+    openFound: items.filter((i) => i.kind === "found" && i.status === "open").length,
     returned: items.filter((i) => i.kind === "lost" && i.status === "returned").length,
     db: usingSupabase(),
   };

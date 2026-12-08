@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LOCATIONS } from "@/lib/campus";
 import { rememberReport } from "../../my-reports";
 
@@ -16,8 +16,8 @@ async function resize(file: File): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("resize failed"))), "image/jpeg", 0.85));
 }
 
-const localNow = () => {
-  const d = new Date();
+const localNow = (daysAgo = 0) => {
+  const d = new Date(Date.now() - daysAgo * 86400e3);
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 };
@@ -29,6 +29,12 @@ export default function ReportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const removePhoto = () => {
+    if (photoRef.current) photoRef.current.value = "";
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(null);
+  };
 
   if (kind !== "lost" && kind !== "found") return <p>Unknown report type.</p>;
 
@@ -82,14 +88,19 @@ export default function ReportPage() {
             Photo {isLost ? <span className="hint">(optional: any photo of it you have)</span> : <span className="hint">(required)</span>}
           </label>
           <input
-            id="photo" name="photo" type="file" accept="image/*" required={!isLost}
+            id="photo" name="photo" type="file" accept="image/*" required={!isLost} ref={photoRef}
             {...(!isLost ? { capture: "environment" as const } : {})}
             onChange={(e) => {
               const f = e.target.files?.[0];
               setPreview(f ? URL.createObjectURL(f) : null);
             }}
           />
-          {preview && <img src={preview} alt="preview" className="photo" style={{ marginTop: 8, maxHeight: 180 }} />}
+          {preview && (
+            <div className="row" style={{ marginTop: 10, alignItems: "flex-start" }}>
+              <img src={preview} alt="Selected photo" className="photo" style={{ maxHeight: 180 }} />
+              <button type="button" className="btn ghost" onClick={removePhoto}>✕ Remove photo</button>
+            </div>
+          )}
         </div>
 
         <div className="full">
@@ -111,18 +122,18 @@ export default function ReportPage() {
           <>
             <div>
               <label htmlFor="lostFrom">Lost between…</label>
-              <input id="lostFrom" name="lostFrom" type="datetime-local" required max={localNow()} />
+              <input id="lostFrom" name="lostFrom" type="datetime-local" required min={localNow(60)} max={localNow()} />
             </div>
             <div>
               <label htmlFor="lostTo">…and <span className="hint">(optional)</span></label>
-              <input id="lostTo" name="lostTo" type="datetime-local" max={localNow()} />
+              <input id="lostTo" name="lostTo" type="datetime-local" min={localNow(60)} max={localNow()} />
             </div>
           </>
         ) : (
           <>
             <div>
               <label htmlFor="foundAt">When did you find it?</label>
-              <input id="foundAt" name="foundAt" type="datetime-local" required defaultValue={localNow()} max={localNow()} />
+              <input id="foundAt" name="foundAt" type="datetime-local" required defaultValue={localNow()} min={localNow(60)} max={localNow()} />
             </div>
             <div className="full">
               <label htmlFor="keptAt">Where is it now? <span className="hint">(e.g. Security desk, Main Gate)</span></label>

@@ -87,8 +87,8 @@ export async function scoreCandidates(
       const time = timeScore(lost.lostFrom ?? lost.createdAt, lost.lostTo ?? lost.lostFrom ?? lost.createdAt, found.foundAt ?? found.createdAt);
       const parts = { appearance, location, time };
       const reasons = [
-        `Appearance ${appearance}%: ${rating?.reason ?? "rule check on category, colour and brand"}`,
-        `Location ${location}%: lost near ${lost.location}, found at ${found.location}`,
+        `Looks ${appearance}% alike: ${rating?.reason ?? "same type of item, compared by colour and brand"}`,
+        `Place ${location}%: lost near ${lost.location}, found at ${found.location}`,
         `Time ${time}%: ${time === 100 ? "found within the time it went missing" : time === 0 ? "timing doesn't fit" : "found some time after it went missing"}`,
       ];
       return { candidateId: c.id, parts, score: combineScore(parts), reasons, fallback: !rating };

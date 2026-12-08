@@ -40,11 +40,17 @@ export async function processNewItem(itemId: string): Promise<void> {
   const s = store();
   let item = await s.getItem(itemId);
   if (!item) return;
-  await s.log("Orchestrator", `New ${item.kind} report`, `${item.kind === "lost" ? `"${item.title}"` : "An item"} reported near ${item.location}. Starting the agent chain.`);
+  await s.log("Intake", `New ${item.kind} report received`, `${item.kind === "lost" ? `"${item.title}"` : "An item"} reported near ${item.location}.`);
 
   // 1. Intake
   const photo = await loadPhoto(item);
   const facts = await intake(item, photo);
+  if (!facts.isBelonging) {
+    await s.updateItem(item.id, { factsPublic: facts.publicFacts, status: "rejected" });
+    await s.addNote(item.id, "This report doesn't look like a personal belonging, so it won't be listed or matched. If a person is missing or in danger, contact campus security or call 112 right away.");
+    await s.log("Intake", "Report declined", "The report wasn't about a physical belonging, so it was not listed.");
+    return;
+  }
   await s.updateItem(item.id, { factsPublic: facts.publicFacts, factsSecret: facts.secretFacts });
   item = { ...item, factsPublic: facts.publicFacts, factsSecret: facts.secretFacts };
   const f = facts.publicFacts;
@@ -60,8 +66,8 @@ export async function processNewItem(itemId: string): Promise<void> {
   // 2. Matcher: open items of the other kind, same category (when known), not already paired.
   const other = item.kind === "lost" ? "found" : "lost";
   const already = new Set((await s.listMatchesFor(item.id)).map((m) => (item!.kind === "lost" ? m.foundId : m.lostId)));
-  const sameCategory = (c: Item) =>
-    f.category === "other" || !c.factsPublic || c.factsPublic.category === "other" || c.factsPublic.category === f.category;
+  // Only the same kind of object can match ("other" only matches "other").
+  const sameCategory = (c: Item) => !c.factsPublic || c.factsPublic.category === f.category;
   const open = (await s.listItems(other, "open")).filter((c) => !already.has(c.id) && sameCategory(c));
 
   // Claim limits: a found item with too many failed claims, or a claimant who already failed on it, is not re-matched.
@@ -101,7 +107,7 @@ export async function processNewItem(itemId: string): Promise<void> {
   await s.log(
     "Matcher",
     `Compared with ${scored.length} ${other} item(s)`,
-    `Best score ${best.score}% (appearance ${best.parts.appearance}, location ${best.parts.location}, time ${best.parts.time}). Threshold ${MATCH_THRESHOLD}%.`,
+    `Best match ${best.score}%: looks ${best.parts.appearance}%, place ${best.parts.location}%, time ${best.parts.time}%.${best.score >= MATCH_THRESHOLD ? "" : " Not close enough yet."}`,
     best.fallback,
   );
 
@@ -129,7 +135,7 @@ export async function processNewItem(itemId: string): Promise<void> {
     // 4. Notifier
     await note(lost, "match_owner", { score: sc.score });
     await note(found, "match_finder", { score: sc.score });
-    await s.log("Notifier", "Alerted owner and finder", `Match ${match.id.slice(0, 6)}: owner asked to verify; finder told a claim is in progress.`);
+    await s.log("Notifier", "Alerted owner and finder", "Owner asked to prove it's theirs; finder told a claim is in progress.");
   }
 }
 
