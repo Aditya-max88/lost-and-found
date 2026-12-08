@@ -7,7 +7,7 @@ export type ImagePart = { mime: string; data: Buffer; label?: string };
 
 export const aiEnabled = () => !!process.env.GEMINI_API_KEY;
 /** Models tried in order. If one is missing or out of quota, the next is used (each has its own free quota). */
-export const MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-2.5-flash,gemini-3.8-flash")
+export const MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.7-flash,gemini-3.6-flash,gemini-3.8-flash")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -60,8 +60,8 @@ export async function aiJson<T>(opts: {
       } catch (err) {
         const msg = (err as Error).message ?? "";
         console.error(`Gemini ${model} failed (attempt ${attempt + 1}):`, msg.slice(0, 300));
-        // Missing model or out of quota: retrying the same model won't help, move to the next one.
-        if (/404|NOT_FOUND|not supported|429|RESOURCE_EXHAUSTED|quota/i.test(msg)) break;
+        // Missing, overloaded or out-of-quota model: retrying the same model won't help, move to the next one.
+        if (/404|NOT_FOUND|not supported|429|RESOURCE_EXHAUSTED|quota|503|UNAVAILABLE|high demand/i.test(msg)) break;
         // Bad key: no model will work.
         if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg)) return null;
       }
