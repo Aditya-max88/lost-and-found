@@ -24,7 +24,8 @@ async function note(item: Item, kind: NoteKind, ctx: Partial<NoteCtx> = {}) {
 
 async function loadPhoto(item: Item): Promise<ImagePart | undefined> {
   if (!item.photoPath) return undefined;
-  return (await store().getPhoto(item.photoPath)) ?? undefined;
+  const p = await store().getPhoto(item.photoPath);
+  return p ? { mime: p.mime, data: p.bytes } : undefined;
 }
 
 /**
