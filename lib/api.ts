@@ -2,6 +2,7 @@ import { LOCATIONS } from "./campus";
 import { newToken } from "./codes";
 import { FlowError } from "./orchestrator";
 import { getStore, usingSupabase } from "./store";
+import { imageMime, isImage } from "./image";
 import { MAX_ATTEMPTS } from "./agents/verifier";
 import type { Item, ItemKind, Match, MatchStatus, Note } from "./types";
 
@@ -68,8 +69,10 @@ export async function createReport(f: FormData): Promise<{ id: string; token: st
   }
 
   const s = getStore();
+  const bytes = hasPhoto ? Buffer.from(await photo.arrayBuffer()) : undefined;
+  if (bytes && !isImage(bytes)) throw new FlowError("The photo must be a JPEG, PNG or WebP image.", 400);
   const photoPath = hasPhoto ? `${kind}/${newToken()}.jpg` : undefined;
-  if (hasPhoto) await s.putPhoto(photoPath!, Buffer.from(await photo.arrayBuffer()), photo.type);
+  if (bytes) await s.putPhoto(photoPath!, bytes, imageMime(bytes));
   const item = await s.createItem({ ...base, ...extra, photoPath });
   return { id: item.id, token: item.token };
 }

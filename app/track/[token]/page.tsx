@@ -56,7 +56,7 @@ function Quiz({ m, token, onDone }: { m: TrackMatch; token: string; onDone: () =
           <input id={`a${n}`} required maxLength={300} value={answers[n]} onChange={(e) => setAnswers(answers.map((a, k) => (k === n ? e.target.value : a)))} />
         </div>
       ))}
-      {msg && <div className="error">{msg}</div>}
+      {msg && <div className="error" role="alert">{msg}</div>}
       <button className="btn" disabled={busy}>{busy ? "Verifier is checking…" : "Submit answers"}</button>
     </form>
   );
@@ -87,7 +87,7 @@ function Handoff({ m, token, onDone }: { m: TrackMatch; token: string; onDone: (
         <input style={{ maxWidth: 200, textTransform: "uppercase", letterSpacing: "0.2em" }} required maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC123" />
         <button className="btn found" disabled={busy}>Confirm handover</button>
       </div>
-      {msg && <div className="error">{msg}</div>}
+      {msg && <div className="error" role="alert">{msg}</div>}
     </form>
   );
 }
@@ -112,7 +112,7 @@ function MatchCard({ m, role, token, reload }: { m: TrackMatch; role: TrackView[
         <div className="row" style={{ justifyContent: "space-between", fontSize: 14 }}>
           <span>Match confidence</span><b>{m.score}%</b>
         </div>
-        <div className="meter"><i style={{ width: `${m.score}%` }} /></div>
+        <div className="meter" role="meter" aria-valuenow={m.score} aria-valuemin={0} aria-valuemax={100} aria-label="Match confidence"><i style={{ width: `${m.score}%` }} /></div>
       </div>
       <ul className="hint" style={{ margin: 0, paddingLeft: 18 }}>
         {m.reasons.map((r, n) => <li key={n}>{r}</li>)}
@@ -126,7 +126,7 @@ function MatchCard({ m, role, token, reload }: { m: TrackMatch; role: TrackView[
           )}
           <div><b>📍 Pickup plan</b><div>{m.pickupPlan}</div></div>
           {m.status === "verified" && (
-            <div><b>Your handoff code</b><div className="hint">Show this to the person handing it over.</div><span className="code">{m.handoffCode}</span></div>
+            <div><b>Your handoff code</b><div className="hint">Show this to the person handing it over.</div><span className="code" aria-label={`Handoff code ${m.handoffCode?.split("").join(" ")}`}>{m.handoffCode}</span></div>
           )}
         </div>
       )}
@@ -187,7 +187,7 @@ function Track() {
       {matches.map((m) => <MatchCard key={m.id} m={m} role={role} token={token} reload={load} />)}
 
       <h2>Updates</h2>
-      <ul className="timeline">
+      <ul className="timeline" aria-live="polite">
         {[...notes].reverse().map((n) => (
           <li key={n.id}>{n.text}<small>{timeAgo(n.createdAt)}</small></li>
         ))}

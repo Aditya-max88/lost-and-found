@@ -151,7 +151,7 @@ export default function ReportPage() {
           <input id="contact" name="contact" required maxLength={80} />
         </div>
 
-        {error && <div className="error full">{error}</div>}
+        {error && <div className="error full" role="alert">{error}</div>}
         <div className="full">
           <button className={`btn ${isLost ? "lost" : "found"}`} disabled={busy}>
             {busy ? "Sending to the agents…" : "Submit report"}

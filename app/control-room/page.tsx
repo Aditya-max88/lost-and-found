@@ -36,7 +36,7 @@ export default function ControlRoom() {
       <div className="card">
         {log === null && <p className="muted">Connecting…</p>}
         {log && log.length === 0 && <p className="muted">Quiet so far. Submit a report and watch the agents get to work.</p>}
-        <ul className="feed">
+        <ul className="feed" aria-live="polite" aria-label="Agent activity">
           {(log ?? []).map((e) => (
             <li key={e.id} style={{ ["--a" as string]: agentColour(e.agent) }}>
               <div>

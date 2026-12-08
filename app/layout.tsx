@@ -13,10 +13,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a href="#main" className="skip-link">Skip to content</a>
         <header className="header">
           <div className="header-in">
             <Link href="/" className="logo">🕵️ Lost &amp; Found <span>Detective</span></Link>
-            <nav className="nav">
+            <nav className="nav" aria-label="Main">
               <Link href="/report/lost">I lost something</Link>
               <Link href="/report/found">I found something</Link>
               <Link href="/board">Board</Link>
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
-        <main>{children}</main>
+        <main id="main" tabIndex={-1}>{children}</main>
         <footer className="footer">Lost &amp; Found Detective · five AI agents working for your campus</footer>
       </body>
     </html>

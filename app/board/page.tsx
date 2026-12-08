@@ -27,7 +27,7 @@ export default function Board() {
       </p>
       <div className="row">
         {(["all", "lost", "found"] as const).map((f) => (
-          <button key={f} className={`btn ${filter === f ? "" : "ghost"}`} onClick={() => setFilter(f)}>
+          <button key={f} className={`btn ${filter === f ? "" : "ghost"}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {f === "all" ? "All" : f === "lost" ? "Lost" : "Found"}
           </button>
         ))}
