@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AGENTS } from "./agents-info";
 import { myReports, type SavedReport } from "./my-reports";
 
-type Stats = { openLost: number; openFound: number; returned: number; ai: boolean };
+type Stats = { openLost: number; openFound: number; returned: number; ai: boolean; db: boolean };
 
 export default function Home() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -63,6 +63,9 @@ export default function Home() {
       <p>
         <Link href="/control-room">Watch them work live in the Agent Control Room →</Link>
       </p>
+      {stats && !stats.db && (
+        <p className="hint">⚠️ The database isn't connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY), so reports are only kept temporarily.</p>
+      )}
       {stats && !stats.ai && (
         <p className="hint">⚠️ The AI key isn't configured, so the agents are using their rule-based backup logic.</p>
       )}

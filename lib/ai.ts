@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-const TIMEOUT_MS = 25_000;
+const TIMEOUT_MS = 20_000;
 const RETRIES = 1;
 
 export type ImagePart = { mime: string; data: Buffer; label?: string };
@@ -48,7 +48,10 @@ export async function aiJson<T>(opts: {
       const text = res.text;
       if (text) return JSON.parse(text) as T;
     } catch (err) {
-      console.error(`Gemini call failed (attempt ${attempt + 1}):`, (err as Error).message);
+      const msg = (err as Error).message ?? "";
+      console.error(`Gemini call failed (attempt ${attempt + 1}):`, msg);
+      // Out of quota: retrying would only burn more quota. Use the fallback straight away.
+      if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return null;
     }
   }
   return null;

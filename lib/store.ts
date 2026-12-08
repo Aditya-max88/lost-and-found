@@ -38,7 +38,7 @@ type Mem = {
   photos: Map<string, { bytes: Buffer; mime: string }>;
 };
 
-const g = globalThis as unknown as { __lfdMem?: Mem };
+const g = globalThis as unknown as { __lfdMem?: Mem; __lfdWarned?: boolean };
 const mem = (): Mem =>
   (g.__lfdMem ??= { items: new Map(), matches: new Map(), notes: [], log: [], photos: new Map() });
 
@@ -68,6 +68,9 @@ const memoryStore: Store = {
     if (cur) mem().items.set(id, { ...cur, ...patch, id });
   },
   async createMatch(m) {
+    if ([...mem().matches.values()].some((x) => x.lostId === m.lostId && x.foundId === m.foundId)) {
+      throw new Error("duplicate key value violates unique constraint (23505)");
+    }
     const match: Match = { ...m, id: newId(), createdAt: now() };
     mem().matches.set(match.id, match);
     return match;
@@ -201,7 +204,13 @@ let cached: Store | null = null;
 export function getStore(): Store {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return memoryStore;
+  if (!url || !key) {
+    if (process.env.VERCEL && !g.__lfdWarned) {
+      g.__lfdWarned = true;
+      console.error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set: using a temporary in-memory store. Data will be lost.");
+    }
+    return memoryStore;
+  }
   cached ??= supabaseStore(createClient(url, key, { auth: { persistSession: false } }));
   return cached;
 }

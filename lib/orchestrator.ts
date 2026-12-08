@@ -1,7 +1,7 @@
 import type { ImagePart } from "./ai";
 import { intake } from "./agents/intake";
 import { scoreCandidates } from "./agents/matcher";
-import { grade, makeQuestions, MAX_ATTEMPTS, PASS_MARK } from "./agents/verifier";
+import { grade, makeQuestions, MAX_ATTEMPTS, MAX_FAILED_CLAIMS, PASS_MARK } from "./agents/verifier";
 import { notifyText, type NoteKind, type NoteCtx } from "./agents/notifier";
 import { recoveryPlan } from "./agents/recovery";
 import { newHandoffCode } from "./codes";
@@ -17,6 +17,10 @@ export class FlowError extends Error {
 }
 
 const store = () => getStore();
+
+/** How an item may be named in the public agent log: a found item's own title and details stay private. */
+const publicLabel = (i: Item) => (i.kind === "lost" ? `"${i.title}"` : `a found ${i.factsPublic?.category ?? "item"}`);
+const sameContact = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 async function note(item: Item, kind: NoteKind, ctx: Partial<NoteCtx> = {}) {
   await store().addNote(item.id, await notifyText(kind, { itemTitle: item.title, ...ctx }));
@@ -36,7 +40,7 @@ export async function processNewItem(itemId: string): Promise<void> {
   const s = store();
   let item = await s.getItem(itemId);
   if (!item) return;
-  await s.log("Orchestrator", `New ${item.kind} report`, `"${item.title}" near ${item.location}. Starting the agent chain.`);
+  await s.log("Orchestrator", `New ${item.kind} report`, `${item.kind === "lost" ? `"${item.title}"` : "An item"} reported near ${item.location}. Starting the agent chain.`);
 
   // 1. Intake
   const photo = await loadPhoto(item);
@@ -47,7 +51,7 @@ export async function processNewItem(itemId: string): Promise<void> {
   await s.log(
     "Intake",
     photo ? "Analysed photo + description" : "Analysed description",
-    `Identified: ${[f.colour, f.brand, f.category].filter(Boolean).join(" ")}.` +
+    `Identified: ${[f.colour, item.kind === "lost" ? f.brand : "", f.category].filter(Boolean).join(" ")}.` +
       (item.kind === "found" ? ` ${facts.secretFacts.length} private detail(s) held back for verification.` : ""),
     facts.fallback,
   );
@@ -58,7 +62,29 @@ export async function processNewItem(itemId: string): Promise<void> {
   const already = new Set((await s.listMatchesFor(item.id)).map((m) => (item!.kind === "lost" ? m.foundId : m.lostId)));
   const sameCategory = (c: Item) =>
     f.category === "other" || !c.factsPublic || c.factsPublic.category === "other" || c.factsPublic.category === f.category;
-  const candidates = (await s.listItems(other, "open")).filter((c) => !already.has(c.id) && sameCategory(c));
+  const open = (await s.listItems(other, "open")).filter((c) => !already.has(c.id) && sameCategory(c));
+
+  // Claim limits: a found item with too many failed claims, or a claimant who already failed on it, is not re-matched.
+  const candidates: Item[] = [];
+  for (const c of open) {
+    const lostSide = item.kind === "lost" ? item : c;
+    const foundSide = item.kind === "found" ? item : c;
+    const failed = (await s.listMatchesFor(foundSide.id)).filter((m) => m.status === "failed");
+    if (failed.length >= MAX_FAILED_CLAIMS) {
+      await s.log("Verifier", "Claims locked", `${publicLabel(foundSide)} had ${failed.length} failed claims; it now needs the Lost & Found desk.`);
+      continue;
+    }
+    let blocked = false;
+    for (const m of failed) {
+      const prev = await s.getItem(m.lostId);
+      if (prev && sameContact(prev.contact, lostSide.contact)) blocked = true;
+    }
+    if (blocked) {
+      await s.log("Verifier", "Repeat claim blocked", `A claimant who already failed verification for ${publicLabel(foundSide)} reported again.`);
+      continue;
+    }
+    candidates.push(c);
+  }
 
   if (candidates.length === 0) {
     await s.log("Matcher", "No candidates yet", `No open ${other} ${f.category} reports. Will re-check when new ones arrive.`);
@@ -86,11 +112,19 @@ export async function processNewItem(itemId: string): Promise<void> {
 
     // 3. Verifier prepares the ownership quiz from the found item's hidden details.
     const q = await makeQuestions(found);
-    const match = await s.createMatch({
-      lostId: lost.id, foundId: found.id, score: sc.score, parts: sc.parts, reasons: sc.reasons,
-      status: "pending_verification", questions: q.questions, attempts: 0,
-    });
-    await s.log("Verifier", "Prepared ownership quiz", `3 questions for "${lost.title}" ↔ "${found.title}" (match ${sc.score}%).`, q.fallback);
+    // Two reports processed at the same moment can both find this pair: only the first one wins.
+    if ((await s.listMatchesFor(lost.id)).some((m) => m.foundId === found.id)) continue;
+    let match: Match;
+    try {
+      match = await s.createMatch({
+        lostId: lost.id, foundId: found.id, score: sc.score, parts: sc.parts, reasons: sc.reasons,
+        status: "pending_verification", questions: q.questions, attempts: 0,
+      });
+    } catch (err) {
+      if (isDuplicate(err)) continue;
+      throw err;
+    }
+    await s.log("Verifier", "Prepared ownership quiz", `3 questions for "${lost.title}" ↔ ${publicLabel(found)} (match ${sc.score}%).`, q.fallback);
 
     // 4. Notifier
     await note(lost, "match_owner", { score: sc.score });
@@ -98,6 +132,8 @@ export async function processNewItem(itemId: string): Promise<void> {
     await s.log("Notifier", "Alerted owner and finder", `Match ${match.id.slice(0, 6)}: owner asked to verify; finder told a claim is in progress.`);
   }
 }
+
+const isDuplicate = (err: unknown) => /duplicate|23505|already exists/i.test(String((err as Error)?.message ?? err));
 
 export async function submitAnswers(
   matchId: string,
@@ -113,9 +149,13 @@ export async function submitAnswers(
   if (m.status !== "pending_verification") throw new FlowError("This claim is closed", 409);
 
   const g = await grade(found, m.questions, answers.map((a) => String(a ?? "").slice(0, 300)));
+  if (g.unavailable) {
+    await s.log("Verifier", "Verification paused", `The AI is unavailable and ${publicLabel(found)} has no private details to check against. Attempt not counted.`, true);
+    throw new FlowError("Verification is temporarily unavailable. Please try again in a few minutes, or contact the campus Lost & Found desk.", 503);
+  }
   const right = g.correct.filter(Boolean).length;
   const passed = right >= PASS_MARK;
-  await s.log("Verifier", passed ? "Ownership verified" : "Answers rejected", `${right}/${m.questions.length} answers matched the hidden details for "${found.title}".`, g.fallback);
+  await s.log("Verifier", passed ? "Ownership verified" : "Answers rejected", `${right}/${m.questions.length} answers matched the hidden details of ${publicLabel(found)}.`, g.fallback);
 
   if (passed) {
     await verify(m, lost, found);
@@ -128,7 +168,7 @@ export async function submitAnswers(
     await s.updateMatch(m.id, { attempts, status: "failed" });
     await note(lost, "failed_owner");
     await note(found, "failed_finder");
-    await s.log("Notifier", "Claim rejected", `Too many wrong answers for "${found.title}". Finder informed; item stays safe.`);
+    await s.log("Notifier", "Claim rejected", `Too many wrong answers for ${publicLabel(found)}. Finder informed; item stays safe.`);
   } else {
     await s.updateMatch(m.id, { attempts });
     await note(lost, "retry_owner", { attemptsLeft });
@@ -144,7 +184,7 @@ async function verify(m: Match, lost: Item, found: Item) {
   await s.updateMatch(m.id, { status: "verified", attempts: m.attempts + 1, handoffCode: code, pickupPlan: plan.plan });
   await s.updateItem(lost.id, { status: "matched" });
   await s.updateItem(found.id, { status: "matched" });
-  await s.log("Recovery", "Pickup arranged", `Handoff code issued for "${found.title}"; collect from ${found.keptAt || found.location}.`, plan.fallback);
+  await s.log("Recovery", "Pickup arranged", `Handoff code issued for ${publicLabel(found)}; pickup plan sent to the verified owner.`, plan.fallback);
 
   // Other open claims on this found item (or by this owner) are closed.
   const others = [...(await s.listMatchesFor(found.id)), ...(await s.listMatchesFor(lost.id))].filter(
@@ -171,7 +211,7 @@ export async function confirmHandoff(matchId: string, finderToken: string, code:
   const lost = await s.getItem(m.lostId);
   if (!found || !lost || found.token !== finderToken) return false;
   if (String(code).trim().toUpperCase() !== m.handoffCode) {
-    await s.log("Recovery", "Wrong handoff code", `A code entered for "${found.title}" didn't match. Item not released.`);
+    await s.log("Recovery", "Wrong handoff code", `A code entered for ${publicLabel(found)} didn't match. Item not released.`);
     return false;
   }
   await s.updateMatch(m.id, { status: "returned" });
@@ -179,6 +219,6 @@ export async function confirmHandoff(matchId: string, finderToken: string, code:
   await s.updateItem(found.id, { status: "returned" });
   await note(lost, "returned");
   await note(found, "returned");
-  await s.log("Recovery", "Item returned 🎉", `"${found.title}" handed back to its owner. Case closed.`);
+  await s.log("Recovery", "Item returned 🎉", `${publicLabel(found)[0].toUpperCase() + publicLabel(found).slice(1)} was handed back to its owner. Case closed.`);
   return true;
 }

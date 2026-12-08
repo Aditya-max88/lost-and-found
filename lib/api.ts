@@ -1,7 +1,7 @@
 import { LOCATIONS } from "./campus";
 import { newToken } from "./codes";
 import { FlowError } from "./orchestrator";
-import { getStore } from "./store";
+import { getStore, usingSupabase } from "./store";
 import { MAX_ATTEMPTS } from "./agents/verifier";
 import type { Item, ItemKind, Match, MatchStatus, Note } from "./types";
 
@@ -175,5 +175,6 @@ export async function stats() {
     openLost: items.filter((i) => i.kind === "lost" && i.status !== "returned").length,
     openFound: items.filter((i) => i.kind === "found" && i.status !== "returned").length,
     returned: items.filter((i) => i.kind === "lost" && i.status === "returned").length,
+    db: usingSupabase(),
   };
 }
