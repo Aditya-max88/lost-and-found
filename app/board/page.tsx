@@ -23,7 +23,7 @@ export default function Board() {
       <h1>Board</h1>
       <p className="sub">
         Open reports across campus. Found items show only the type, colour and area. Photos and details stay private so only the
-        real owner can prove it's theirs.
+        real owner can prove it&apos;s theirs.
       </p>
       <div className="row" role="group" aria-label="Filter reports">
         {(["all", "lost", "found"] as const).map((f) => (

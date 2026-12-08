@@ -12,7 +12,7 @@ function SaveLinkBanner() {
   return (
     <div className="success stack">
       <b>✅ Report received! This is your private tracking page.</b>
-      <div>Save this link. It's the only way back to your report (there are no accounts). It's also saved on this device.</div>
+      <div>Save this link. It&apos;s the only way back to your report (there are no accounts). It&apos;s also saved on this device.</div>
       <div className="row">
         <button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>
           {copied ? "Copied!" : "📋 Copy link"}
@@ -48,7 +48,7 @@ function Quiz({ m, token, onDone }: { m: TrackMatch; token: string; onDone: () =
 
   return (
     <form className="stack" onSubmit={submit}>
-      <b>🛡️ Prove it's yours</b>
+      <b><span aria-hidden="true">🛡️ </span>Prove it&apos;s yours</b>
       <div className="hint">The Verifier Agent wrote these from details only the real owner would know. {m.attemptsLeft} attempt(s) left.</div>
       {(m.questions ?? []).map((q, n) => (
         <div key={n}>
@@ -153,9 +153,13 @@ function Track() {
   }, [token]);
 
   useEffect(() => {
-    load();
+    // First load on the next tick, then poll; state only changes inside fetch callbacks.
+    const first = setTimeout(load, 0);
     const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [load]);
 
   if (error && !data) return <div role="alert" className="error">{error}</div>;

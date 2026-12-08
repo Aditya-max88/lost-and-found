@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AGENTS } from "./agents-info";
-import { myReports, type SavedReport } from "./my-reports";
+import { parseReports, savedReportsRaw, subscribeReports } from "./my-reports";
 
 type Stats = { openLost: number; openFound: number; returned: number };
 
 export default function Home() {
   const [stats, setStats] = useState<Stats | null>(null);
-  const [mine, setMine] = useState<SavedReport[]>([]);
+  // This device's saved links, read without a hydration mismatch (the server renders none).
+  const raw = useSyncExternalStore(subscribeReports, savedReportsRaw, () => "[]");
+  const mine = useMemo(() => parseReports(raw), [raw]);
 
   useEffect(() => {
-    setMine(myReports());
     const load = () => fetch("/api/stats").then((r) => r.json()).then(setStats).catch(() => {});
     load();
     const t = setInterval(load, 10_000);

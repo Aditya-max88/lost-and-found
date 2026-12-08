@@ -6,18 +6,25 @@ import { AGENTS, agentColour, agentIcon, timeAgo } from "../agents-info";
 
 export default function ControlRoom() {
   const [log, setLog] = useState<LogEntry[] | null>(null);
-  const [, tick] = useState(0);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
-    const load = () => fetch("/api/log").then((r) => r.json()).then((d) => Array.isArray(d) && setLog(d)).catch(() => {});
+    const load = () =>
+      fetch("/api/log")
+        .then((r) => r.json())
+        .then((d) => {
+          if (Array.isArray(d)) setLog(d);
+          setNow(Date.now());
+        })
+        .catch(() => {});
     load();
-    const t = setInterval(() => { load(); tick((n) => n + 1); }, 3000);
+    const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, []);
 
   const counts = Object.fromEntries(AGENTS.map((a) => [a.name, (log ?? []).filter((e) => e.agent === a.name).length]));
   // An agent glows while it has acted in the last 12 seconds.
-  const active = new Set((log ?? []).filter((e) => Date.now() - Date.parse(e.createdAt) < 12_000).map((e) => e.agent));
+  const active = new Set((log ?? []).filter((e) => now - Date.parse(e.createdAt) < 12_000).map((e) => e.agent));
 
   return (
     <div className="stack">

@@ -3,12 +3,30 @@ export type SavedReport = { token: string; kind: "lost" | "found"; title: string
 
 const KEY = "lfd-my-reports";
 
-export function myReports(): SavedReport[] {
+/** The raw stored string: a stable snapshot for useSyncExternalStore. */
+export function savedReportsRaw(): string {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]");
+    return localStorage.getItem(KEY) || "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+export function parseReports(raw: string): SavedReport[] {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v : [];
   } catch {
     return [];
   }
+}
+
+export const myReports = (): SavedReport[] => parseReports(savedReportsRaw());
+
+/** Re-read when another tab saves a report. */
+export function subscribeReports(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
 }
 
 export function rememberReport(r: SavedReport) {

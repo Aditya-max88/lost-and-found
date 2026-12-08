@@ -12,6 +12,20 @@ safe handover with a one-time code.
 | **Stack** | Next.js 16 (App Router) · TypeScript · Supabase (Postgres + private Storage) · Google Gemini · Vitest |
 | **Docs** | [Deploy](docs/DEPLOY.md) · [Design](docs/design.md) · [Pitch](docs/PITCH.md) · [Judge Q&A](docs/JUDGE_QA.md) |
 
+
+## Evaluation criteria at a glance
+
+Where each judging area is addressed, and how to verify it in one command.
+
+| Area | What we did | Evidence (files) | Verify |
+|---|---|---|---|
+| **Problem alignment** | A context-aware assistant for one persona (campus students): 5 agents decide category, privacy split, match, ownership and pickup from the report's photo, text, place and time | `lib/orchestrator.ts`, `lib/agents/*`, [§2](#2-approach-and-logic) | `npm test` (`tests/orchestrator.test.ts`) |
+| **Code quality** | TypeScript strict mode, ESLint (Next.js core-web-vitals + TypeScript rules, zero warnings), one job per module, storage behind an interface | `tsconfig.json`, `eslint.config.mjs`, `lib/store.ts` | `npm run typecheck && npm run lint` |
+| **Security** | Unguessable links, allow-listed responses, RLS-locked database, real-image check, rate limits, prompt-injection guard, CSP and hardening headers | `lib/api.ts`, `lib/security.ts`, `next.config.ts`, `supabase/schema.sql`, [§6](#6-security) | `npx vitest run tests/security.test.ts` |
+| **Efficiency** | In-browser photo resize, background agents, category pre-filter, max 5 photos per AI call, model fallback memory | `app/report/[kind]/page.tsx`, `lib/ai.ts`, [§8](#8-efficiency) | `npm run build` |
+| **Testing** | 53 Vitest tests in 9 suites: scoring, every agent's fallback, full lost → match → quiz → handoff flow, privacy leaks, races, security; CI on every push | `tests/`, `.github/workflows/ci.yml`, [§5](#5-testing) | `npm test` |
+| **Accessibility** | Skip link, landmarks, labelled fields, live regions, `aria-pressed`/`aria-current`, focus rings, reduced motion, AA contrast; axe-core: 0 violations on 4 key pages at phone size | `app/layout.tsx`, `app/nav.tsx`, `app/globals.css`, [§7](#7-accessibility) | see §7 |
+
 ---
 
 ## 1. The problem
@@ -79,7 +93,7 @@ lib/agents/     The five agents
 lib/orchestrator.ts  Runs the agents and enforces the claim rules
 lib/api.ts      Input validation and the privacy filter for every response
 lib/store.ts    Storage interface: Supabase in production, in-memory for local dev and tests
-lib/security.ts Image sniffing and rate limiting
+lib/security.ts Image signature check and rate limiting
 lib/ai.ts       Gemini wrapper: JSON schema output, timeout, model fallback chain
 supabase/schema.sql  Database schema (RLS on, server-only access)
 tests/          Vitest suites
@@ -104,15 +118,26 @@ Deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
 ## 5. Testing
 
 ```bash
-npm test          # Vitest: 51 tests
+npm test          # Vitest: 53 tests in 9 suites, about 1 second, no network or API keys needed
 npm run typecheck # TypeScript strict mode
-npm run check     # both
+npm run lint      # ESLint, zero warnings allowed
+npm run check     # all three
 ```
 
-The suites cover scoring maths, every agent's fallback logic, the full lost → match → quiz → handoff
-flow, privacy (no contact details, secret facts, tokens or photos leak to the board or the wrong
-person), claim limits and race conditions, upload validation, rate limiting and security headers.
-GitHub Actions (`.github/workflows/ci.yml`) runs type-check, tests and a production build on every push.
+| Suite | Covers |
+|---|---|
+| `tests/scoring.test.ts` | Time-window maths, weights, rule-based appearance score |
+| `tests/agents.test.ts` | Each agent's rule-based fallback (category, colours, quiz, grading) |
+| `tests/orchestrator.test.ts` | Full flow: lost → match → quiz → verified → handoff code → returned |
+| `tests/api.test.ts` | Input validation; the public board and tracking views never leak contact details, secret facts, tokens or photos |
+| `tests/review-fixes.test.ts` | Fallback grading ignores public words, claim limits, repeat claimants, concurrent matching, private agent log |
+| `tests/polish.test.ts` | Category guard, date limits, board wording, no internal ids in the public log |
+| `tests/store.test.ts` | In-memory store contract (same interface as Supabase) |
+| `tests/security.test.ts` | Image signature check, rate limiting, handoff brute-force lockout, security headers |
+| `tests/my-reports.test.ts` | Saved-links storage survives corrupted data |
+
+Tests run against the in-memory store with the AI switched off, so they are fast and deterministic.
+GitHub Actions (`.github/workflows/ci.yml`) runs type-check, lint, tests and a production build on every push.
 
 ## 6. Security
 
@@ -141,8 +166,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs type-check, tests and a product
 - Board filters are toggle buttons with `aria-pressed`; result counts and the live Control Room feed use polite live regions.
 - Decorative emoji are hidden from screen readers.
 - Clear `:focus-visible` rings, readable contrast on the dark theme, and `prefers-reduced-motion` turns off animation.
-- Mobile-first layout, checked at 390 px width. Home, Board, Report and Control Room pass an
-  automated axe-core audit (WCAG 2.1 A/AA + best practices) with zero violations.
+- Mobile-first layout with a wrapping menu, checked at 390 px width (iPhone 13) with no horizontal scrolling.
+- Home, Board, Report and Control Room pass an automated axe-core audit (WCAG 2.1 A/AA + best-practice
+  rules) with zero violations, run in headless Chromium against the production build.
 
 ## 8. Efficiency
 

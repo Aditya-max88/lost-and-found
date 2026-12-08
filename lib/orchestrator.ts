@@ -120,9 +120,8 @@ export async function processNewItem(itemId: string): Promise<void> {
     const q = await makeQuestions(found);
     // Two reports processed at the same moment can both find this pair: only the first one wins.
     if ((await s.listMatchesFor(lost.id)).some((m) => m.foundId === found.id)) continue;
-    let match: Match;
     try {
-      match = await s.createMatch({
+      await s.createMatch({
         lostId: lost.id, foundId: found.id, score: sc.score, parts: sc.parts, reasons: sc.reasons,
         status: "pending_verification", questions: q.questions, attempts: 0,
       });
