@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
@@ -21,5 +23,8 @@
     "@types/react-dom": "^19",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

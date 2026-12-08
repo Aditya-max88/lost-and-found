@@ -56,7 +56,7 @@ function Quiz({ m, token, onDone }: { m: TrackMatch; token: string; onDone: () =
           <input id={`a${n}`} required maxLength={300} value={answers[n]} onChange={(e) => setAnswers(answers.map((a, k) => (k === n ? e.target.value : a)))} />
         </div>
       ))}
-      {msg && <div className="error" role="alert">{msg}</div>}
+      {msg && <div role="alert" className="error">{msg}</div>}
       <button className="btn" disabled={busy}>{busy ? "Verifier is checking…" : "Submit answers"}</button>
     </form>
   );
@@ -83,11 +83,12 @@ function Handoff({ m, token, onDone }: { m: TrackMatch; token: string; onDone: (
     <form className="stack" onSubmit={submit}>
       <b>🤝 Hand it over</b>
       <div className="hint">When the owner comes to collect it, ask for their 6-character code and enter it here.</div>
+      <label htmlFor={`code-${m.id}`} className="sr-only">Owner&apos;s 6-character handoff code</label>
       <div className="row">
-        <input style={{ maxWidth: 200, textTransform: "uppercase", letterSpacing: "0.2em" }} required maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC123" />
+        <input id={`code-${m.id}`} autoComplete="off" autoCapitalize="characters" style={{ maxWidth: 200, textTransform: "uppercase", letterSpacing: "0.2em" }} required maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC123" />
         <button className="btn found" disabled={busy}>Confirm handover</button>
       </div>
-      {msg && <div className="error" role="alert">{msg}</div>}
+      {msg && <div role="alert" className="error">{msg}</div>}
     </form>
   );
 }
@@ -157,7 +158,7 @@ function Track() {
     return () => clearInterval(t);
   }, [load]);
 
-  if (error && !data) return <div className="error">{error}</div>;
+  if (error && !data) return <div role="alert" className="error">{error}</div>;
   if (!data) return <p className="muted">Loading your report…</p>;
   const { item, role, notes, matches } = data;
 
@@ -177,11 +178,11 @@ function Track() {
       )}
 
       {item.status === "rejected" && (
-        <div className="error">This report wasn&apos;t listed because it doesn&apos;t look like a personal belonging.</div>
+        <div role="alert" className="error">This report wasn&apos;t listed because it doesn&apos;t look like a personal belonging.</div>
       )}
       {matches.length === 0 && item.status !== "rejected" && (
         <div className="notice">
-          <span className="live-dot" /> {item.factsPublic ? "No match yet. The agents re-check automatically whenever a new report arrives." : "The agents are analysing your report…"}
+          <span className="live-dot" aria-hidden="true" /> {item.factsPublic ? "No match yet. The agents re-check automatically whenever a new report arrives." : "The agents are analysing your report…"}
         </div>
       )}
       {matches.map((m) => <MatchCard key={m.id} m={m} role={role} token={token} reload={load} />)}

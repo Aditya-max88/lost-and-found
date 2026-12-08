@@ -70,14 +70,14 @@ export default function ReportPage() {
 
   return (
     <div className="stack">
-      <h1>{isLost ? "😟 Report a lost item" : "🙌 Report a found item"}</h1>
+      <h1><span aria-hidden="true">{isLost ? "😟 " : "🙌 "}</span>{isLost ? "Report a lost item" : "Report a found item"}</h1>
       <p className="sub">
         {isLost
           ? "Tell us what you lost. Our agents check every found item now, and every new one that comes in."
           : "Thank you! Take a photo. Its details stay private and are used to quiz anyone who claims it."}
       </p>
 
-      <form className="card form-grid" onSubmit={submit}>
+      <form className="card form-grid" onSubmit={submit} aria-busy={busy}>
         <div className="full">
           <label htmlFor="title">What is it?</label>
           <input id="title" name="title" required maxLength={80} placeholder={isLost ? "e.g. Black leather wallet" : "e.g. Blue water bottle"} />
@@ -144,14 +144,14 @@ export default function ReportPage() {
 
         <div>
           <label htmlFor="reporterName">Your name</label>
-          <input id="reporterName" name="reporterName" required maxLength={60} />
+          <input id="reporterName" name="reporterName" required maxLength={60} autoComplete="name" />
         </div>
         <div>
           <label htmlFor="contact">Phone or email <span className="hint">(never shown publicly)</span></label>
-          <input id="contact" name="contact" required maxLength={80} />
+          <input id="contact" name="contact" required maxLength={80} autoComplete="email" />
         </div>
 
-        {error && <div className="error full" role="alert">{error}</div>}
+        {error && <div role="alert" className="error full">{error}</div>}
         <div className="full">
           <button className={`btn ${isLost ? "lost" : "found"}`} disabled={busy}>
             {busy ? "Sending to the agents…" : "Submit report"}

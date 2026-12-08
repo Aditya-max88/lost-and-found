@@ -197,7 +197,7 @@ textarea { min-height: 96px; resize: vertical; }
 .stats { grid-template-columns: repeat(3, 1fr) !important; }
 @media (max-width: 640px) {
   .header-in { padding: 10px 14px; gap: 6px; }
-  .nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav { flex-wrap: wrap; width: 100%; gap: 6px; }
   .nav::-webkit-scrollbar { display: none; }
   .nav a { white-space: nowrap; padding: 6px 10px; font-size: 13px; background: var(--glass); box-shadow: 0 0 0 1px var(--line); }
   .stats { gap: 8px; }
@@ -212,9 +212,20 @@ textarea { min-height: 96px; resize: vertical; }
   .hero h1 { font-size: 40px !important; }
 }
 
-/* ===== accessibility ===== */
-.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--violet); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; }
+/* ===== Accessibility ===== */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 10px; background: #fff; color: #06061a; font-weight: 700; }
 .skip-link:focus { top: 12px; }
-:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
 main:focus { outline: none; }
+/* A clear keyboard focus ring everywhere (mouse clicks don't show it). */
+a:focus-visible, button:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.nav a[aria-current="page"], .nav a[aria-current="page"]:hover { color: var(--ink); background: var(--glass-strong); box-shadow: 0 0 0 1px var(--cyan); }
+input::placeholder, textarea::placeholder { color: #8a90b5; }
 .hint, .muted, .sub, .feed .detail, .feed .when, .stat span { color: #b4b9d8; } /* AA contrast on the dark glass */
+ul.plain { list-style: none; padding: 0; margin: 0; }
+.card-title { font-size: 18px; margin: 10px 0 4px; text-transform: capitalize; letter-spacing: 0; }
+/* Respect users who ask the OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

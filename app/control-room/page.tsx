@@ -21,13 +21,13 @@ export default function ControlRoom() {
 
   return (
     <div className="stack">
-      <h1><span className="live-dot" /> Agent Control Room</h1>
+      <h1><span className="live-dot" aria-hidden="true" /> Agent Control Room</h1>
       <p className="sub">Every step the agents take, live, as reports come in from across campus. Personal details are never shown here.</p>
 
       <div className="agents agents-strip">
         {AGENTS.map((a) => (
           <div key={a.name} className={`card agent${active.has(a.name) ? " active" : ""}`} style={{ ["--a" as string]: a.colour }}>
-            <b>{a.icon} {a.name}</b>
+            <b><span aria-hidden="true">{a.icon} </span>{a.name}</b>
             <p>{active.has(a.name) ? "⚡ working…" : `${counts[a.name] ?? 0} recent actions`}</p>
           </div>
         ))}
@@ -36,12 +36,14 @@ export default function ControlRoom() {
       <div className="card">
         {log === null && <p className="muted">Connecting…</p>}
         {log && log.length === 0 && <p className="muted">Quiet so far. Submit a report and watch the agents get to work.</p>}
-        <ul className="feed" aria-live="polite" aria-label="Agent activity">
+        <h2 className="sr-only">Live activity log</h2>
+        <div role="log" aria-live="polite" aria-relevant="additions">
+        <ul className="feed">
           {(log ?? []).map((e) => (
             <li key={e.id} style={{ ["--a" as string]: agentColour(e.agent) }}>
               <div>
-                <div className="who">{agentIcon(e.agent)} {e.agent}</div>
-                <div className="when">{timeAgo(e.createdAt)}</div>
+                <div className="who"><span aria-hidden="true">{agentIcon(e.agent)} </span>{e.agent}</div>
+                <time className="when" dateTime={e.createdAt}>{timeAgo(e.createdAt)}</time>
               </div>
               <div>
                 <div className="what">
@@ -52,6 +54,7 @@ export default function ControlRoom() {
             </li>
           ))}
         </ul>
+        </div>
       </div>
     </div>
   );

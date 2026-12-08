@@ -2,8 +2,8 @@ import { LOCATIONS } from "./campus";
 import { newToken } from "./codes";
 import { FlowError } from "./orchestrator";
 import { getStore, usingSupabase } from "./store";
-import { imageMime, isImage } from "./image";
 import { MAX_ATTEMPTS } from "./agents/verifier";
+import { sniffImage } from "./security";
 import type { Item, ItemKind, Match, MatchStatus, Note } from "./types";
 
 const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
@@ -69,10 +69,15 @@ export async function createReport(f: FormData): Promise<{ id: string; token: st
   }
 
   const s = getStore();
-  const bytes = hasPhoto ? Buffer.from(await photo.arrayBuffer()) : undefined;
-  if (bytes && !isImage(bytes)) throw new FlowError("The photo must be a JPEG, PNG or WebP image.", 400);
-  const photoPath = hasPhoto ? `${kind}/${newToken()}.jpg` : undefined;
-  if (bytes) await s.putPhoto(photoPath!, bytes, imageMime(bytes));
+  let photoPath: string | undefined;
+  if (hasPhoto) {
+    const bytes = Buffer.from(await photo.arrayBuffer());
+    // Trust the file's real bytes, not the browser's label: only genuine images are stored.
+    const type = sniffImage(bytes);
+    if (!type) throw new FlowError("The photo must be a JPEG, PNG, WebP or GIF image", 400);
+    photoPath = `${kind}/${newToken()}.${type.ext}`;
+    await s.putPhoto(photoPath, bytes, type.mime);
+  }
   const item = await s.createItem({ ...base, ...extra, photoPath });
   return { id: item.id, token: item.token };
 }

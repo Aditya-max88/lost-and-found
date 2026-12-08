@@ -22,7 +22,7 @@ export default function Home() {
   return (
     <div className="stack">
       <section className="hero">
-        <div className="eyebrow"><span className="live-dot" /> 5 AI agents on duty right now</div>
+        <div className="eyebrow"><span className="live-dot" aria-hidden="true" /> 5 AI agents on duty right now</div>
         <h1>
           Lost it? <span className="grad-text">We&apos;ll find it.</span>
         </h1>
@@ -31,8 +31,8 @@ export default function Home() {
           owner is, and arrange the handover. No sign-up.
         </p>
         <div className="row">
-          <Link className="btn big lost" href="/report/lost">😟 I lost something</Link>
-          <Link className="btn big found" href="/report/found">🙌 I found something</Link>
+          <Link className="btn big lost" href="/report/lost"><span aria-hidden="true">😟</span> I lost something</Link>
+          <Link className="btn big found" href="/report/found"><span aria-hidden="true">🙌</span> I found something</Link>
         </div>
       </section>
 
@@ -49,7 +49,7 @@ export default function Home() {
         </div>
       )}
 
-      <div className="grid stats">
+      <div className="grid stats" aria-live="polite">
         <div className="card stat"><b>{stats?.openLost ?? "–"}</b><span>being searched for</span></div>
         <div className="card stat"><b>{stats?.openFound ?? "–"}</b><span>waiting for owners</span></div>
         <div className="card stat"><b>{stats?.returned ?? "–"}</b><span>reunited</span></div>
@@ -61,7 +61,7 @@ export default function Home() {
           <Fragment key={a.name}>
             {n > 0 && <div className="link" />}
             <div className="node" style={{ ["--a" as string]: a.colour }}>
-              <span className="ico">{a.icon}</span>
+              <span className="ico" aria-hidden="true">{a.icon}</span>
               <b>{a.name}</b>
               <p>{a.job}</p>
             </div>
@@ -69,7 +69,7 @@ export default function Home() {
         ))}
       </div>
       <p style={{ textAlign: "center" }}>
-        <Link className="btn ghost" href="/control-room"><span className="live-dot" /> Watch them work live in the Control Room</Link>
+        <Link className="btn ghost" href="/control-room"><span className="live-dot" aria-hidden="true" /> Watch them work live in the Control Room</Link>
       </p>
     </div>
   );

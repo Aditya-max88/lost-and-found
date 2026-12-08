@@ -25,30 +25,31 @@ export default function Board() {
         Open reports across campus. Found items show only the type, colour and area. Photos and details stay private so only the
         real owner can prove it's theirs.
       </p>
-      <div className="row">
+      <div className="row" role="group" aria-label="Filter reports">
         {(["all", "lost", "found"] as const).map((f) => (
           <button key={f} className={`btn ${filter === f ? "" : "ghost"}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {f === "all" ? "All" : f === "lost" ? "Lost" : "Found"}
           </button>
         ))}
       </div>
-      {items === null && <p className="muted">Loading…</p>}
+      <p className="sr-only" aria-live="polite">{items === null ? "Loading reports" : `${shown.length} report${shown.length === 1 ? "" : "s"} shown`}</p>
+      {items === null && <p className="muted" aria-hidden="true">Loading…</p>}
       {items && shown.length === 0 && <p className="muted">Nothing here yet.</p>}
-      <div className="grid">
+      <ul className="grid plain">
         {shown.map((i) => (
-          <div key={i.id} className="card">
+          <li key={i.id} className="card">
             <div className="row" style={{ justifyContent: "space-between" }}>
               <span className={`pill ${i.kind}`}>{i.kind}</span>
               {i.status === "matched" && <span className="pill ok">owner verified</span>}
             </div>
-            <h3 style={{ margin: "10px 0 4px", textTransform: "capitalize" }}>{i.title}</h3>
+            <h2 className="card-title">{i.title}</h2>
             <div className="muted" style={{ fontSize: 14 }}>
               {i.colour && <span style={{ textTransform: "capitalize" }}>{i.colour} · </span>}
-              📍 {i.location} · {timeAgo(i.when)}
+              <span aria-hidden="true">📍 </span>{i.location} · {timeAgo(i.when)}
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
       <p>
         Recognise something? <Link href="/report/lost">Report it as lost</Link> and the agents will check it for you.
       </p>
