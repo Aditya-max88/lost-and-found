@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="header">
           <div className="header-in">
-            <Link href="/" className="logo">🕵️ Lost &amp; Found Detective</Link>
+            <Link href="/" className="logo">🕵️ Lost &amp; Found <span>Detective</span></Link>
             <nav className="nav">
               <Link href="/report/lost">I lost something</Link>
               <Link href="/report/found">I found something</Link>

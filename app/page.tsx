@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { AGENTS } from "./agents-info";
 import { myReports, type SavedReport } from "./my-reports";
 
@@ -21,16 +21,20 @@ export default function Home() {
 
   return (
     <div className="stack">
-      <h1>Lost something on campus? Found something?</h1>
-      <p className="sub">
-        Report it in a minute. Five AI agents analyse the photo, find the match, check who the real owner is, and arrange the
-        handover. No sign-up needed.
-      </p>
-
-      <div className="row">
-        <Link className="btn big lost" href="/report/lost">😟 I lost something</Link>
-        <Link className="btn big found" href="/report/found">🙌 I found something</Link>
-      </div>
+      <section className="hero">
+        <div className="eyebrow"><span className="live-dot" /> 5 AI agents on duty right now</div>
+        <h1>
+          Lost it? <span className="grad-text">We&apos;ll find it.</span>
+        </h1>
+        <p className="sub">
+          Snap a photo, drop a pin. Our AI agents analyse it, hunt for the match across campus, check who the real
+          owner is, and arrange the handover. No sign-up.
+        </p>
+        <div className="row">
+          <Link className="btn big lost" href="/report/lost">😟 I lost something</Link>
+          <Link className="btn big found" href="/report/found">🙌 I found something</Link>
+        </div>
+      </section>
 
       {mine.length > 0 && (
         <div className="notice">
@@ -45,29 +49,33 @@ export default function Home() {
         </div>
       )}
 
-      <div className="grid">
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
         <div className="card stat"><b>{stats?.openLost ?? "–"}</b><span>items being searched for</span></div>
         <div className="card stat"><b>{stats?.openFound ?? "–"}</b><span>found items waiting for owners</span></div>
-        <div className="card stat"><b>{stats?.returned ?? "–"}</b><span>items returned</span></div>
+        <div className="card stat"><b>{stats?.returned ?? "–"}</b><span>items reunited with owners</span></div>
       </div>
 
-      <h2>Meet the agents</h2>
-      <div className="agents">
-        {AGENTS.map((a) => (
-          <div key={a.name} className="card agent" style={{ ["--a" as string]: a.colour }}>
-            <b>{a.icon} {a.name} Agent</b>
-            <p>{a.job}</p>
-          </div>
+      <h2>How the agents work together</h2>
+      <div className="pipeline">
+        {AGENTS.map((a, n) => (
+          <Fragment key={a.name}>
+            {n > 0 && <div className="link" />}
+            <div className="node" style={{ ["--a" as string]: a.colour }}>
+              <span className="ico">{a.icon}</span>
+              <b>{a.name}</b>
+              <p>{a.job}</p>
+            </div>
+          </Fragment>
         ))}
       </div>
-      <p>
-        <Link href="/control-room">Watch them work live in the Agent Control Room →</Link>
+      <p style={{ textAlign: "center" }}>
+        <Link className="btn ghost" href="/control-room"><span className="live-dot" /> Watch them work live in the Control Room</Link>
       </p>
       {stats && !stats.db && (
-        <p className="hint">⚠️ The database isn't connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY), so reports are only kept temporarily.</p>
+        <p className="hint">⚠️ The database isn&apos;t connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY), so reports are only kept temporarily.</p>
       )}
       {stats && !stats.ai && (
-        <p className="hint">⚠️ The AI key isn't configured, so the agents are using their rule-based backup logic.</p>
+        <p className="hint">⚠️ The AI key isn&apos;t configured, so the agents are using their rule-based backup logic.</p>
       )}
     </div>
   );

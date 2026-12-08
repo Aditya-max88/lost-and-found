@@ -16,6 +16,8 @@ export default function ControlRoom() {
   }, []);
 
   const counts = Object.fromEntries(AGENTS.map((a) => [a.name, (log ?? []).filter((e) => e.agent === a.name).length]));
+  // An agent glows while it has acted in the last 12 seconds.
+  const active = new Set((log ?? []).filter((e) => Date.now() - Date.parse(e.createdAt) < 12_000).map((e) => e.agent));
 
   return (
     <div className="stack">
@@ -24,9 +26,9 @@ export default function ControlRoom() {
 
       <div className="agents">
         {AGENTS.map((a) => (
-          <div key={a.name} className="card agent" style={{ ["--a" as string]: a.colour }}>
+          <div key={a.name} className={`card agent${active.has(a.name) ? " active" : ""}`} style={{ ["--a" as string]: a.colour }}>
             <b>{a.icon} {a.name}</b>
-            <p>{counts[a.name] ?? 0} recent actions</p>
+            <p>{active.has(a.name) ? "⚡ working…" : `${counts[a.name] ?? 0} recent actions`}</p>
           </div>
         ))}
       </div>
