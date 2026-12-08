@@ -28,12 +28,12 @@ You only click and paste here. No coding. Keep this page open and go top to bott
 
 ## 3. GitHub: the code
 
-The code is already in your repo `lost-found-detective` (Claude pushed it). Nothing to do.
+The code is already in your repo `lost-and-found` (Claude pushed it). Nothing to do.
 
 ## 4. Vercel: the website (5 min)
 
 1. Go to **https://vercel.com** → sign in with GitHub.
-2. **Add New… → Project** → find `lost-found-detective` → **Import**.
+2. **Add New… → Project** → find `lost-and-found` → **Import**.
    (If it isn't listed: click "Adjust GitHub App Permissions" and allow the repo.)
 3. Open **Environment Variables** and add these three (Name → Value):
 
@@ -43,7 +43,7 @@ The code is already in your repo `lost-found-detective` (Claude pushed it). Noth
    | `SUPABASE_URL` | the Project URL from step 1 |
    | `SUPABASE_SERVICE_ROLE_KEY` | the service_role / Secret key from step 1 |
 
-4. Click **Deploy**. After ~1 minute you get a link like `https://lost-found-detective.vercel.app`. That's your platform! 🎉
+4. Click **Deploy**. After ~1 minute you get a link like `https://lost-and-found-xxxx.vercel.app`. That's your platform! 🎉
 
 ## 5. Check it works (3 min)
 
