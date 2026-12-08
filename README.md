@@ -7,6 +7,7 @@ safe handover with a one-time code.
 
 | | |
 |---|---|
+| **Live demo** | https://lost-and-found-eta-one.vercel.app |
 | **Chosen vertical** | Smart campus assistant: Lost & Found |
 | **Persona** | A student who lost something on campus, and the student or staff member who found it |
 | **Stack** | Next.js 16 (App Router) · TypeScript · Supabase (Postgres + private Storage) · Google Gemini · Vitest |
