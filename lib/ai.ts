@@ -6,7 +6,12 @@ const RETRIES = 1;
 export type ImagePart = { mime: string; data: Buffer; label?: string };
 
 export const aiEnabled = () => !!process.env.GEMINI_API_KEY;
-const model = () => process.env.GEMINI_MODEL || "gemini-flash-latest";
+/** Models tried in order. If one is missing or out of quota, the next is used (each has its own free quota). */
+export const MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-2.5-flash,gemini-3.8-flash")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+let preferred = 0; // index of the model that last worked
 
 let client: GoogleGenAI | null = null;
 
@@ -32,26 +37,34 @@ export async function aiJson<T>(opts: {
     parts.push({ inlineData: { mimeType: img.mime, data: img.data.toString("base64") } });
   }
 
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
-    try {
-      const res = await client.models.generateContent({
-        model: model(),
-        contents: [{ role: "user", parts }],
-        config: {
-          systemInstruction: opts.system,
-          responseMimeType: "application/json",
-          responseJsonSchema: opts.schema,
-          temperature: 0.2,
-          abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-        },
-      });
-      const text = res.text;
-      if (text) return JSON.parse(text) as T;
-    } catch (err) {
-      const msg = (err as Error).message ?? "";
-      console.error(`Gemini call failed (attempt ${attempt + 1}):`, msg);
-      // Out of quota: retrying would only burn more quota. Use the fallback straight away.
-      if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return null;
+  for (let n = 0; n < MODELS.length; n++) {
+    const model = MODELS[(preferred + n) % MODELS.length];
+    for (let attempt = 0; attempt <= RETRIES; attempt++) {
+      try {
+        const res = await client.models.generateContent({
+          model,
+          contents: [{ role: "user", parts }],
+          config: {
+            systemInstruction: opts.system,
+            responseMimeType: "application/json",
+            responseJsonSchema: opts.schema,
+            temperature: 0.2,
+            abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          },
+        });
+        const text = res.text;
+        if (text) {
+          preferred = (preferred + n) % MODELS.length;
+          return JSON.parse(text) as T;
+        }
+      } catch (err) {
+        const msg = (err as Error).message ?? "";
+        console.error(`Gemini ${model} failed (attempt ${attempt + 1}):`, msg.slice(0, 300));
+        // Missing model or out of quota: retrying the same model won't help, move to the next one.
+        if (/404|NOT_FOUND|not supported|429|RESOURCE_EXHAUSTED|quota/i.test(msg)) break;
+        // Bad key: no model will work.
+        if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg)) return null;
+      }
     }
   }
   return null;
